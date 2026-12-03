@@ -199,19 +199,29 @@ const modelUrl = 'https://storage.to3d.app/generated-3d/models/2026-12-03/task_0
 const optionalModelGroup = new THREE.Group(); optionalModelGroup.visible = false; car.add(optionalModelGroup);
 new GLTFLoader().load(modelUrl, gltf => {
   const model = gltf.scene;
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = bounds.getSize(new THREE.Vector3());
-  const maxDimension = Math.max(size.x,size.y,size.z,0.001);
-  const scale = 4.25 / maxDimension;
-  model.scale.setScalar(scale);
-  const scaledBounds = new THREE.Box3().setFromObject(model);
-  const center = scaledBounds.getCenter(new THREE.Vector3());
-  model.position.set(-center.x,-scaledBounds.min.y+.12,-center.z);
-  model.rotation.y = Math.PI;
+  const originalBounds = new THREE.Box3().setFromObject(model);
+  const size = originalBounds.getSize(new THREE.Vector3());
+  const horizontalLength = Math.max(size.x,size.z,0.001);
+  // Le modèle généré peut être orienté sur X ou Z : on le remet dans l'axe avant.
+  model.scale.setScalar(4.25 / horizontalLength);
+  model.rotation.y = size.x > size.z ? -Math.PI/2 : 0;
+  model.updateMatrixWorld(true);
+  const localBounds = new THREE.Box3().setFromObject(model);
+  const center = localBounds.getCenter(new THREE.Vector3());
+  model.position.set(-center.x,-localBounds.min.y+.06,-center.z);
+  model.traverse(part => {
+    if (part.isMesh) { part.castShadow = true; part.receiveShadow = true; }
+  });
   optionalModelGroup.add(model);
-  // On ne masque jamais la voiture de secours, même si le modèle distant est chargé.
+  optionalModelGroup.visible = true;
+  // La voiture procédurale reste la solution de repli si le GLB est inaccessible.
+  fallbackCar.visible = false;
+  notify('COUPÉ 3D CHARGÉ');
+}, undefined, () => {
+  optionalModelGroup.visible = false;
+  fallbackCar.visible = true;
   notify('COUPÉ ORANGE PRÊT');
-}, undefined, () => notify('COUPÉ ORANGE PRÊT'));
+});
 
 const keys = new Set();
 let started = false, paused = false, driving = false, speed = 0, carYaw = Math.PI;
