@@ -184,7 +184,7 @@ function finishMission() {
   mission = null; if (marker) scene.remove(marker); marker = null; notify('MISSION TERMINÉE · RÉCOMPENSE CRÉDITÉE');
 }
 function handleKeyDown(e) {
-  const k = e.key.toLowerCase(); keys.add(k);
+  const k = e.key.toLowerCase(); if (keys.has(k)) return; keys.add(k);
   if ([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) e.preventDefault();
   if (k === 'escape' && started) { paused = !paused; $('pause-screen').classList.toggle('hidden', !paused); }
   if (k === 'f' && started && !paused) toggleVehicle();
@@ -230,12 +230,12 @@ function update(dt, elapsed) {
     car.rotation.y=carYaw; car.position.x += Math.sin(carYaw)*speed*dt; car.position.z += Math.cos(carYaw)*speed*dt;
     car.position.x=THREE.MathUtils.clamp(car.position.x,-218,218);car.position.z=THREE.MathUtils.clamp(car.position.z,-218,218);
     headlights.position.set(Math.sin(carYaw)*2,1,Math.cos(carYaw)*2);
-    headlights.target.position.set(car.position.x+Math.sin(carYaw)*24,0,car.position.z+Math.cos(carYaw)*24);
+    headlights.target.position.set(Math.sin(carYaw)*24,0,Math.cos(carYaw)*24);
   } else {
     const forward = (keys.has('w')||keys.has('arrowup')?1:0) - (keys.has('s')||keys.has('arrowdown')?1:0);
     const sideways = (keys.has('d')||keys.has('arrowright')?1:0) - (keys.has('a')||keys.has('arrowleft')?1:0);
     const running=keys.has('shift'), moveSpeed=running?10:5.5;
-    const dir = new THREE.Vector3(Math.sin(cameraYaw)*sideways+Math.sin(cameraYaw+Math.PI/2)*forward,0,Math.cos(cameraYaw)*sideways+Math.cos(cameraYaw+Math.PI/2)*forward);
+    const dir = new THREE.Vector3(Math.sin(cameraYaw)*forward+Math.sin(cameraYaw-Math.PI/2)*sideways,0,Math.cos(cameraYaw)*forward+Math.cos(cameraYaw-Math.PI/2)*sideways);
     if(dir.lengthSq()>0){dir.normalize();player.position.addScaledVector(dir,moveSpeed*dt);player.rotation.y=Math.atan2(dir.x,dir.z);avatar.position.y=Math.abs(Math.sin(elapsed*10))*0.06*(running?1:0.6);}
     if(keys.has(' ')) avatar.position.y=Math.min(.75,avatar.position.y+dt*4);
     else avatar.position.y=Math.max(0,avatar.position.y-dt*4);
