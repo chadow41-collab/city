@@ -9,10 +9,12 @@ Ouvre le dépôt avec VS Code puis lance `index.html` avec l’extension Live Se
 ## Jouer en ligne avec GitHub Pages
 
 1. Dans GitHub, ouvre **Settings → Pages** du dépôt `chadow41-collab/city`.
-2. Dans **Build and deployment**, sélectionne **Deploy from a branch** et branche `main`, dossier `/ (root)`, puis enregistre.
-3. Après la publication, le jeu sera disponible à l’adresse `https://chadow41-collab.github.io/city/`.
+2. Dans **Build and deployment**, choisis **GitHub Actions** comme source.
+3. Le workflow `.github/workflows/pages.yml` publie automatiquement `index.html` et `src/` à chaque mise à jour de la branche `main`.
+4. Ouvre l’onglet **Actions** et vérifie que l’exécution **Deploy CITY AFTERHOURS to GitHub Pages** est terminée avec succès.
+5. Le jeu sera alors disponible à l’adresse `https://chadow41-collab.github.io/city/`.
 
-Le dépôt contient déjà un `index.html` à la racine ; aucun build ni compilation n’est requis.
+Le site est statique : aucune compilation ni serveur applicatif n’est requis.
 
 ## Contrôles
 
