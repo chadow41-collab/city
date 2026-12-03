@@ -35,8 +35,8 @@ Le site est statique : aucune compilation ni serveur applicatif n’est requis.
 - Ville 3D procédurale avec routes, bâtiments, fenêtres, places et quais
 - Caméra troisième personne orbitale
 - Déplacement à pied, course et saut
-- Conduite arcade dans une voiture originale ; le modèle GLB externe est chargé avec GLTFLoader, avec voiture procédurale de secours si le chargement échoue
-- Circulation et PNJ animés
+- Coupé sport orange visible dès le départ, avec carrosserie, vitres, roues, jantes, phares et feux ; modèle GLB chargé avec GLTFLoader et solution de secours procédurale en cas d'échec
+- Circulation et 16 PNJ humanoïdes (tête, cheveux, bras, jambes, chaussures) avec cycle de marche et trajets sur les trottoirs
 - Dialogues, réputation, mission de livraison et course chronométrée
 - HUD, radar, notifications, cycle d'heure et pause
 - Prototype statique : HTML, CSS et JavaScript, sans dépendance de build
