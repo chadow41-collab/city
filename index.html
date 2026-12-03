@@ -1,3 +1,65 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CITY//AFTERHOURS</title><link rel="stylesheet" href="src/style.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><canvas id="game"></canvas><div class="top"><b>CITY<span>//</span>AFTERHOURS</b><label>PORT AZUR</label><time>21:48</time></div><aside class="mission"><small>OBJECTIF</small><h2>Course du port</h2><p>Passe les 4 checkpoints et explore la ville.</p><div class="keys">WASD · DÉPLACER<br>F · VÉHICULE　 E · INTERAGIR</div></aside><aside class="profile"><small>JOUEUR</small><h2>ALEX MORGAN</h2><strong>$ 2 450</strong><p>RÉPUTATION 12</p><div class="speed">084<small> KM/H</small></div></aside><div class="bottom">BUILD 0.1 · PROTOTYPE 3D · PORT AZUR</div><script type="module" src="src/main.js"></script></body></html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <meta name="theme-color" content="#07141b" />
+  <title>CITY//AFTERHOURS — Prototype 0.1</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas" aria-label="Vue du monde 3D"></canvas>
+    <section id="boot-screen" class="overlay-screen">
+      <div class="boot-card">
+        <p class="eyebrow">UN MONDE OUVERT ORIGINAL</p>
+        <h1>CITY<span>//</span><br/>AFTERHOURS</h1>
+        <p class="boot-copy">La ville ne dort jamais. Explore, conduis, rencontre ses habitants et relève les défis du bitume.</p>
+        <button id="start-button" class="primary-button">ENTRER DANS LA VILLE <span>→</span></button>
+        <div class="boot-meta"><span>BUILD 0.1.0</span><span>PC · CLAVIER / SOURIS</span></div>
+      </div>
+    </section>
+    <div id="hud" class="hud hidden">
+      <header class="topbar glass">
+        <div class="brand"><strong>CITY<span>//</span>AFTERHOURS</strong><small>OPEN CITY · BUILD 0.1</small></div>
+        <div class="district"><span class="live-dot"></span><div><small>SECTEUR ACTUEL</small><strong id="district-name">PORT AZUR</strong></div></div>
+        <div class="world-clock"><strong id="clock">21:48</strong><small id="weather">CIEL DÉGAGÉ</small></div>
+      </header>
+      <aside class="mission-panel glass">
+        <div class="panel-kicker"><span class="kicker-line"></span> OBJECTIF</div>
+        <h2 id="mission-title">Libre exploration</h2>
+        <p id="mission-description">Découvre les rues de Port Azur. Approche-toi des habitants pour discuter.</p>
+        <div class="mission-progress"><div class="progress-copy"><span id="mission-progress-label">VILLE À EXPLORER</span><b id="mission-progress-value">0%</b></div><div class="progress-track"><i id="mission-progress-bar"></i></div></div>
+        <button id="mission-button" class="ghost-button">LANCER UN DÉFI <span>↗</span></button>
+      </aside>
+      <aside class="player-panel glass">
+        <div class="panel-kicker"><span class="kicker-line"></span> PROFIL JOUEUR</div>
+        <h2>ALEX MORGAN</h2>
+        <div class="cash-line"><span>PORTEFEUILLE</span><strong id="cash">$ 2 450</strong></div>
+        <div class="rep-line"><span>RÉPUTATION</span><strong id="reputation">12 <i>REP</i></strong></div>
+        <div class="panel-separator"></div>
+        <div class="speed-block"><span id="speed-label">DÉPLACEMENT</span><div><strong id="speed">--</strong><small id="speed-unit">À PIED</small></div></div>
+        <div class="vehicle-name" id="vehicle-name">À PIED · EXPLORATEUR</div>
+        <div class="radar-wrap"><div class="radar-label">RADAR DE QUARTIER <span>↗ N</span></div><canvas id="radar" width="180" height="180"></canvas></div>
+      </aside>
+      <div class="bottom-hints glass"><span><b>W A S D</b> DÉPLACER</span><span><b>MAJ</b> COURIR</span><span><b>E</b> INTERAGIR</span><span><b>F</b> VÉHICULE</span><span><b>N</b> DÉFI</span><span><b>ÉCHAP</b> PAUSE</span></div>
+      <div id="interaction-hint" class="interaction-hint hidden"><span class="keycap">E</span><span id="interaction-text">PARLER</span></div>
+      <div id="toast" class="toast glass"></div>
+      <div id="dialogue" class="dialogue glass hidden"><div class="dialogue-top"><span id="dialogue-name">HABITANT</span><span>CONTACT LOCAL</span></div><p id="dialogue-text"></p><div class="dialogue-foot">E · FERMER LA CONVERSATION</div></div>
+    </div>
+    <section id="pause-screen" class="overlay-screen hidden">
+      <div class="pause-card glass"><p class="eyebrow">CITY//AFTERHOURS</p><h2>PAUSE</h2><p>La ville attend votre retour.</p><button id="resume-button" class="primary-button">REPRENDRE <span>→</span></button></div>
+    </section>
+    <div id="loading-note">INITIALISATION DU MONDE…</div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
