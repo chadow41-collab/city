@@ -1,3 +1,62 @@
 # CITY//AFTERHOURS
 
-Prototype de jeu urbain 3D original en navigateur. Voir les sources dans `src/` et la conception dans `docs/`.
+Prototype original de jeu urbain 3D en monde ouvert, jouable dans un navigateur. Le projet est conçu pour être hébergé directement depuis GitHub Pages : aucun serveur applicatif ni Replit n’est nécessaire.
+
+## Jouer en local
+
+Ouvre le dépôt avec VS Code puis lance `index.html` avec l’extension Live Server, ou démarre un serveur HTTP statique depuis ce dossier. Le jeu charge Three.js et les polices depuis des CDN : une connexion Internet est nécessaire.
+
+## Jouer en ligne avec GitHub Pages
+
+1. Dans GitHub, ouvre **Settings → Pages** du dépôt `chadow41-collab/city`.
+2. Dans **Build and deployment**, sélectionne **Deploy from a branch** et branche `main`, dossier `/ (root)`, puis enregistre.
+3. Après la publication, le jeu sera disponible à l’adresse `https://chadow41-collab.github.io/city/`.
+
+Le dépôt contient déjà un `index.html` à la racine ; aucun build ni compilation n’est requis.
+
+## Contrôles
+
+| Touche | Action |
+|---|---|
+| WASD / flèches | Marcher / conduire |
+| Maj | Courir |
+| Espace | Sauter à pied / frein à main en voiture |
+| E | Parler à un PNJ / fermer la discussion |
+| F | Entrer / sortir du véhicule |
+| N | Lancer le défi de course |
+| Souris gauche | Tourner la caméra |
+| Molette | Ajuster la distance caméra |
+| Échap | Pause |
+
+## Inclus dans la version 0.1
+
+- Ville 3D procédurale avec routes, bâtiments, fenêtres, places et quais
+- Caméra troisième personne orbitale
+- Déplacement à pied, course et saut
+- Conduite arcade dans une voiture originale ; le modèle GLB externe est chargé avec GLTFLoader, avec voiture procédurale de secours si le chargement échoue
+- Circulation et PNJ animés
+- Dialogues, réputation, mission de livraison et course chronométrée
+- HUD, radar, notifications, cycle d'heure et pause
+- Prototype statique : HTML, CSS et JavaScript, sans dépendance de build
+
+## Fichiers
+
+- `index.html` — entrée du jeu
+- `src/main.js` — monde, rendu, simulation et gameplay
+- `src/style.css` — interface HUD
+- `src/npc_system.py` — logique PNJ de référence
+- `docs/GAME_DESIGN.md` — vision de jeu
+- `docs/ARCHITECTURE.md` — architecture et feuille de route
+
+## Ressources visuelles
+
+- Modèle 3D du coupé (GLB) : https://storage.to3d.app/generated-3d/models/2026-12-03/task_0e2a1db5-df7b-4bd4-a26f-4fbebea949b9_model.glb
+- Aperçu vidéo du modèle : https://storage.to3d.app/generated-3d/videos/2026-12-03/task_0e2a1db5-df7b-4bd4-a26f-4fbebea949b9_video.mp4
+- Moodboard Canva : https://canva.link/fcpyad5xbq2gwc8
+- Maquette HUD Figma : https://www.figma.com/design/LX5bVjqNLUzJ38CyDp05i5
+
+Le modèle GLB est hébergé par le service de génération 3D et chargé à distance dans le prototype. Il faut une connexion Internet et l’URL distante doit rester accessible.
+
+## Limites connues
+
+C’est un prototype de gameplay, pas un jeu AAA complet : géométrie et animations procédurales, collisions simplifiées, pas de multijoueur ni de sauvegarde serveur. Le système de PNJ Python documente les comportements et n’est pas requis pour lancer le jeu dans le navigateur.
