@@ -90,6 +90,7 @@ const avatar = new THREE.Group(); player.add(avatar);
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(.43, .9, 4, 8), material(0x284b69)); playerBody.position.y = 1.05; playerBody.castShadow = true; avatar.add(playerBody);
 const playerHead = new THREE.Mesh(new THREE.SphereGeometry(.27, 16, 12), material(0xd0a17e)); playerHead.position.y = 1.83; avatar.add(playerHead);
 player.position.set(-7, 0, 11);
+camera.position.set(-7, 4.43, 20); camera.lookAt(-7, 1.1, 11);
 
 // Les PNJ sont des silhouettes humanoïdes complètes et animées, placées
 // sur les bandes piétonnes le long des routes pour rester visibles et accessibles.
@@ -313,8 +314,8 @@ function update(dt, elapsed) {
     carYaw += steer * dt * (0.65 + Math.min(Math.abs(speed)/18,1.3)) * (speed<0?-1:1);
     car.rotation.y=carYaw; car.position.x += Math.sin(carYaw)*speed*dt; car.position.z += Math.cos(carYaw)*speed*dt;
     car.position.x=THREE.MathUtils.clamp(car.position.x,-218,218);car.position.z=THREE.MathUtils.clamp(car.position.z,-218,218);
-    headlights.position.set(Math.sin(carYaw)*2,1,Math.cos(carYaw)*2);
-    headlights.target.position.set(Math.sin(carYaw)*24,0,Math.cos(carYaw)*24);
+    headlights.position.set(0,1.05,2.18);
+    headlights.target.position.set(0,.35,28);
   } else {
     const forward = (keys.has('w')||keys.has('arrowup')?1:0) - (keys.has('s')||keys.has('arrowdown')?1:0);
     const sideways = (keys.has('d')||keys.has('arrowright')?1:0) - (keys.has('a')||keys.has('arrowleft')?1:0);
