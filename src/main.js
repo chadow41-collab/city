@@ -89,17 +89,63 @@ const player = new THREE.Group(); scene.add(player);
 const avatar = new THREE.Group(); player.add(avatar);
 const playerBody = new THREE.Mesh(new THREE.CapsuleGeometry(.43, .9, 4, 8), material(0x284b69)); playerBody.position.y = 1.05; playerBody.castShadow = true; avatar.add(playerBody);
 const playerHead = new THREE.Mesh(new THREE.SphereGeometry(.27, 16, 12), material(0xd0a17e)); playerHead.position.y = 1.83; avatar.add(playerHead);
-player.position.set(-7, 0, 9);
-const npcs = [], npcNames = ['Maya','Noah','Samira','Leo','Inès','Ethan','Nina','Adam','Lina','Milo','Jade','Yanis'];
-const npcColors = [0x4db8b2,0xd78f55,0x7765bd,0x8999a8,0xc45d6b,0x8baf66];
-for (let i = 0; i < npcNames.length; i++) {
+player.position.set(-7, 0, 11);
+
+// Les PNJ sont des silhouettes humanoïdes complètes et animées, placées
+// sur les bandes piétonnes le long des routes pour rester visibles et accessibles.
+const npcs = [];
+const npcNames = ['Maya','Noah','Samira','Leo','Inès','Ethan','Nina','Adam','Lina','Milo','Jade','Yanis','Zoé','Amir','Lola','Hugo'];
+const npcColors = [0x4db8b2,0xd78f55,0x7765bd,0x8999a8,0xc45d6b,0x8baf66,0x4277b4,0xc17b4b];
+const skinColors = [0xd1a07e,0x9c684d,0xe0b28f,0x81533f,0xc78e70];
+const hairColors = [0x171b25,0x3c271d,0x8b6441,0x5b4639,0x202c37];
+const pedestrianRoutes = [
+  { axis:'x', fixed:8.55, min:-180, max:180 },
+  { axis:'z', fixed:8.55, min:-180, max:180 },
+  { axis:'x', fixed:-91.45, min:-170, max:170 },
+  { axis:'z', fixed:58.55, min:-170, max:170 }
+];
+function makePedestrian(index) {
   const npc = new THREE.Group();
-  const shirt = new THREE.Mesh(new THREE.CapsuleGeometry(.34, .78, 3, 7), material(npcColors[i % npcColors.length])); shirt.position.y = .87; npc.add(shirt);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.22, 12, 10), material(0xc99a79)); head.position.y = 1.57; npc.add(head);
-  const x = (Math.floor(Math.random() * 7) - 3) * 50 + (Math.random() - .5) * 8;
-  const z = (Math.floor(Math.random() * 7) - 3) * 50 + (Math.random() - .5) * 8;
-  npc.position.set(x, 0, z); scene.add(npc);
-  npcs.push({ object: npc, name: npcNames[i], direction: Math.random() * Math.PI * 2, speed: 1.1 + Math.random() * .7, phase: Math.random() * 6 });
+  const skin = material(skinColors[index % skinColors.length], .92);
+  const clothes = material(npcColors[index % npcColors.length], .78);
+  const trousers = material([0x202a3b,0x394252,0x272d38,0x514b4c][index % 4], .9);
+  const shoes = material(0x121820, .78);
+  const hair = material(hairColors[index % hairColors.length], .94);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.29,.55,4,9), clothes);
+  torso.position.y = 1.2; torso.castShadow = true; npc.add(torso);
+  cube(npc,.43,.27,.3,0,.72,0,trousers);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.18,9),skin); neck.position.y=1.62; npc.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.235,16,12),skin); head.position.y=1.83; head.castShadow=true; npc.add(head);
+  const hairCap = new THREE.Mesh(new THREE.SphereGeometry(.245,14,9,0,Math.PI*2,0,Math.PI*.52),hair);
+  hairCap.position.y=1.91; npc.add(hairCap);
+  const eyeMat = material(0x11151c,.45);
+  for (const side of [-1,1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),eyeMat);
+    eye.position.set(side*.075,1.84,.215); npc.add(eye);
+  }
+  const arms=[], legs=[];
+  for (const side of [-1,1]) {
+    const arm = new THREE.Group(); arm.position.set(side*.34,1.42,0); npc.add(arm);
+    const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(.105,.32,3,7),clothes); upperArm.position.y=-.23; upperArm.castShadow=true; arm.add(upperArm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.095,9,7),skin); hand.position.y=-.49; arm.add(hand);
+    arms.push(arm);
+    const leg = new THREE.Group(); leg.position.set(side*.145,.68,0); npc.add(leg);
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(.125,.34,3,7),trousers); thigh.position.y=-.25; thigh.castShadow=true; leg.add(thigh);
+    cube(leg,.25,.13,.37,0,-.52,.07,shoes);
+    legs.push(leg);
+  }
+  if (index % 3 === 0) cube(npc,.34,.43,.16,0,1.1,-.28,material(0x283b53));
+  return { object:npc, arms, legs, torso, phase:Math.random()*6, speed:1.15+(index%4)*.16, route:null, direction:index%2===0?1:-1, name:npcNames[index] };
+}
+for (let i=0;i<npcNames.length;i++) {
+  const ped = makePedestrian(i);
+  ped.route = pedestrianRoutes[i % pedestrianRoutes.length];
+  let along = -150 + (i*37 % 300);
+  if (i===0) { ped.route=pedestrianRoutes[0]; along=-3.8; }
+  if (ped.route.axis==='x') ped.object.position.set(along,0,ped.route.fixed);
+  else ped.object.position.set(ped.route.fixed,0,along);
+  scene.add(ped.object);
+  npcs.push(ped);
 }
 const traffic = [];
 for (let i = 0; i < 8; i++) {
@@ -109,28 +155,66 @@ for (let i = 0; i < 8; i++) {
   traffic.push({ object: car, direction: i % 2 ? 1 : -1, speed: 5 + Math.random() * 5 });
 }
 
-const car = new THREE.Group(); car.position.set(8, 0, 9); scene.add(car);
+// Coupé orange garé juste devant le joueur, dans son axe de vision.
+// Le modèle procédural reste toujours présent : il ne peut plus disparaître si le GLB échoue.
+const car = new THREE.Group(); car.position.set(-7, 0, 1.7); car.rotation.y = Math.PI; scene.add(car);
 const fallbackCar = new THREE.Group(); car.add(fallbackCar);
-cube(fallbackCar, 4.4, .72, 2.1, 0, .8, 0, M.orange);
-cube(fallbackCar, 2.4, .78, 1.8, -.3, 1.48, 0, M.glass);
-cube(fallbackCar, .25, .25, 2.12, 1.75, .93, 0, material(0x202a34, .25, .7));
-for (const x of [-1.4, 1.4]) for (const z of [-1.07, 1.07]) {
-  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,18), M.tire); wheel.rotation.x = Math.PI / 2; wheel.position.set(x,.47,z); fallbackCar.add(wheel);
+const orangePaint = material(0xff6a20,.24,.52,{emissive:0x451400,emissiveIntensity:.22});
+const blackTrim = material(0x121a24,.34,.42);
+const chrome = material(0x93aabb,.24,.78);
+const redLamp = material(0xff2a39,.22,.35,{emissive:0x9b0010,emissiveIntensity:1.5});
+const whiteLamp = material(0xdff9ff,.18,.2,{emissive:0x9beaff,emissiveIntensity:2});
+cube(fallbackCar,2.18,.66,4.55,0,.78,0,orangePaint);
+cube(fallbackCar,1.96,.28,4.18,0,.55,0,blackTrim);
+cube(fallbackCar,1.8,.78,2.35,0,1.45,-.28,M.glass);
+cube(fallbackCar,1.8,.09,2.2,0,1.89,-.28,orangePaint);
+cube(fallbackCar,1.97,.16,.22,0,1.12,2.12,blackTrim);
+cube(fallbackCar,2.1,.22,.28,0,.62,2.22,orangePaint);
+cube(fallbackCar,1.95,.18,.22,0,.66,-2.23,blackTrim);
+cube(fallbackCar,2.15,.22,.26,0,.7,-2.2,orangePaint);
+cube(fallbackCar,1.72,.57,.07,0,1.49,.91,M.glass);
+cube(fallbackCar,1.72,.52,.07,0,1.48,-1.47,M.glass);
+for (const side of [-1,1]) {
+  cube(fallbackCar,.07,.5,1.66,side*.92,1.48,-.25,M.glass);
+  cube(fallbackCar,.1,.12,1.75,side*1.04,1.04,-.2,chrome);
+  for (const z of [-1.42,1.42]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.25,20),M.tire);
+    wheel.rotation.z=Math.PI/2; wheel.position.set(side*1.08,.48,z); wheel.castShadow=true; fallbackCar.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,16),chrome);
+    hub.rotation.z=Math.PI/2; hub.position.set(side*1.08,.48,z); fallbackCar.add(hub);
+  }
 }
-const headlights = new THREE.SpotLight(0xc9f2ff, 25, 55, .33, .6, 1.2);
-headlights.position.set(2, 1, 0); headlights.target.position.set(20, 0, 0); car.add(headlights, headlights.target);
+for (const x of [-.72,.72]) {
+  cube(fallbackCar,.42,.19,.08,x,1.02,2.29,whiteLamp);
+  cube(fallbackCar,.42,.19,.08,x,.98,-2.31,redLamp);
+}
+cube(fallbackCar,.68,.13,.08,0,.98,2.3,chrome);
+cube(fallbackCar,1.65,.12,.17,0,1.75,-1.9,blackTrim);
+cube(fallbackCar,.12,.52,.12,-.72,1.7,-1.92,blackTrim);
+cube(fallbackCar,.12,.52,.12,.72,1.7,-1.92,blackTrim);
+const headlights = new THREE.SpotLight(0xc9f2ff,30,62,.32,.55,1.1);
+headlights.position.set(0,1.05,2.18); headlights.target.position.set(0,.35,28); car.add(headlights,headlights.target);
 const modelUrl = 'https://storage.to3d.app/generated-3d/models/2026-12-03/task_0e2a1db5-df7b-4bd4-a26f-4fbebea949b9_model.glb';
+const optionalModelGroup = new THREE.Group(); optionalModelGroup.visible = false; car.add(optionalModelGroup);
 new GLTFLoader().load(modelUrl, gltf => {
-  const model = gltf.scene; const bounds = new THREE.Box3().setFromObject(model); const size = bounds.getSize(new THREE.Vector3());
-  const scale = 4.4 / Math.max(size.x, size.z, 1); model.scale.setScalar(scale);
-  const centered = new THREE.Box3().setFromObject(model); const center = centered.getCenter(new THREE.Vector3());
-  model.position.set(-center.x, -centered.min.y, -center.z); model.rotation.y = Math.PI / 2;
-  car.add(model); fallbackCar.visible = false; notify('COUPÉ 3D CHARGÉ');
-}, undefined, () => notify('VÉHICULE DE SECOURS ACTIVÉ'));
+  const model = gltf.scene;
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = bounds.getSize(new THREE.Vector3());
+  const maxDimension = Math.max(size.x,size.y,size.z,0.001);
+  const scale = 4.25 / maxDimension;
+  model.scale.setScalar(scale);
+  const scaledBounds = new THREE.Box3().setFromObject(model);
+  const center = scaledBounds.getCenter(new THREE.Vector3());
+  model.position.set(-center.x,-scaledBounds.min.y+.12,-center.z);
+  model.rotation.y = Math.PI;
+  optionalModelGroup.add(model);
+  // On ne masque jamais la voiture de secours, même si le modèle distant est chargé.
+  notify('COUPÉ ORANGE PRÊT');
+}, undefined, () => notify('COUPÉ ORANGE PRÊT'));
 
 const keys = new Set();
-let started = false, paused = false, driving = false, speed = 0, carYaw = 0;
-let cameraYaw = Math.PI, cameraPitch = .27, cameraDistance = 8, clockTime = 21 * 60 + 48;
+let started = false, paused = false, driving = false, speed = 0, carYaw = Math.PI;
+let cameraYaw = Math.PI, cameraPitch = .22, cameraDistance = 9, clockTime = 21 * 60 + 48;
 let currentNpc = null, dialogueOpen = false, toastTimer = 0, mission = null, checkpointIndex = 0, cash = 2450, reputation = 12;
 const toastEl = $('toast');
 function notify(text) { toastEl.textContent = text; toastEl.classList.add('show'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2200); }
@@ -154,7 +238,7 @@ function interact() {
 }
 function toggleVehicle() {
   if (!driving) {
-    if (player.position.distanceTo(car.position) < 6) {
+    if (player.position.distanceTo(car.position) < 10) {
       driving = true; speed = 0; player.visible = false; carYaw = car.rotation.y; notify('TU ES AU VOLANT · F POUR SORTIR');
     } else notify('APPROCHE-TOI DE LA VOITURE ORANGE');
   } else {
@@ -241,12 +325,33 @@ function update(dt, elapsed) {
     else avatar.position.y=Math.max(0,avatar.position.y-dt*4);
     player.position.x=THREE.MathUtils.clamp(player.position.x,-218,218);player.position.z=THREE.MathUtils.clamp(player.position.z,-218,218);speed=dir.lengthSq()>0?moveSpeed:0;
   }
-  npcs.forEach((npc,i)=>{npc.phase+=dt;const n=npc.object;n.position.x+=Math.cos(npc.direction+npc.phase*.08)*npc.speed*dt;n.position.z+=Math.sin(npc.direction+npc.phase*.08)*npc.speed*dt;if(Math.abs(n.position.x)>220||Math.abs(n.position.z)>220)npc.direction+=Math.PI; n.rotation.y=npc.direction+Math.PI/2;n.children[0].position.y=.87+Math.sin(npc.phase*7)*.035;});
+  npcs.forEach(npc=>{
+    const n=npc.object, route=npc.route;
+    npc.phase += dt * (npc.speed + (dialogueOpen && currentNpc===npc ? 0 : .35));
+    const axis=route.axis, value=axis==='x'?n.position.x:n.position.z;
+    const endpoint=npc.direction>0?route.max:route.min;
+    const remaining=endpoint-value;
+    if(Math.abs(remaining)<.7) npc.direction*=-1;
+    const step=npc.direction*npc.speed*dt;
+    if(axis==='x') n.position.x+=step; else n.position.z+=step;
+    const facing=axis==='x'?(npc.direction>0?Math.PI/2:-Math.PI/2):(npc.direction>0?0:Math.PI);
+    n.rotation.y=facing;
+    const swing=Math.sin(npc.phase*6.8)*.48;
+    npc.legs[0].rotation.x=swing; npc.legs[1].rotation.x=-swing;
+    npc.arms[0].rotation.x=-swing*.72; npc.arms[1].rotation.x=swing*.72;
+    npc.torso.position.y=1.2+Math.abs(Math.sin(npc.phase*13))*.035;
+    npc.torso.rotation.z=Math.sin(npc.phase*3.4)*.025;
+    if(dialogueOpen&&currentNpc===npc){
+      n.rotation.y=Math.atan2(player.position.x-n.position.x,player.position.z-n.position.z);
+      npc.legs[0].rotation.x*=.08; npc.legs[1].rotation.x*=.08;
+      npc.arms[0].rotation.x=-.12; npc.arms[1].rotation.x=.12;
+    }
+  });
   traffic.forEach(t=>{t.object.position.x+=t.direction*t.speed*dt;if(t.object.position.x>225)t.object.position.x=-225;if(t.object.position.x< -225)t.object.position.x=225;});
   if(marker){marker.children[0].rotation.z=elapsed*1.5;marker.children[0].scale.setScalar(1+Math.sin(elapsed*4)*.08);}
   if(mission&&mission.points[checkpointIndex]){const p=mission.points[checkpointIndex],q=driving?car.position:player.position;if(Math.hypot(p.x-q.x,p.z-q.z)<5){checkpointIndex++;if(checkpointIndex>=mission.points.length)finishMission();else{updateMarker();notify('CHECKPOINT '+checkpointIndex+'/'+mission.points.length);$('mission-progress').style.width=Math.round(checkpointIndex/mission.points.length*100)+'%';}}}
   const followPos=target.position;const yaw=driving?carYaw:cameraYaw;
-  temp.set(followPos.x-Math.sin(yaw)*cameraDistance,followPos.y+3+cameraPitch*8,followPos.z-Math.cos(yaw)*cameraDistance);
+  temp.set(followPos.x-Math.sin(yaw)*cameraDistance,followPos.y+3+cameraPitch*6.5,followPos.z-Math.cos(yaw)*cameraDistance);
   camera.position.lerp(temp,1-Math.pow(.001,dt));camera.lookAt(followPos.x,followPos.y+1.1,followPos.z);
   updateHUD(dt);
 }
