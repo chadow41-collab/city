@@ -109,6 +109,8 @@ function makeHumanoid(parent, options = {}) {
   const pupil = new THREE.MeshBasicMaterial({color:0x101319});
   const scale = options.scale || 1;
   const rigRoot = new THREE.Group(); parent.add(rigRoot); rigRoot.scale.setScalar(scale);
+  // Raise the articulated rig by its foot clearance so shoe soles sit on the street plane.
+  rigRoot.position.y = .16;
 
   // Pelvis, waist and rib cage: overlapping anatomical volumes create a softer silhouette.
   ellipsoid(rigRoot,.245,.19,.155,0,.82,0,pants);
@@ -251,7 +253,7 @@ const avatar = new THREE.Group(); player.add(avatar);
 const playerRig = makeHumanoid(avatar,{
   skin:0xc58b6a,hair:0x17191e,cloth:0x1b3851,clothDark:0x102638,
   pants:0x202b3b,accent:0x43cde1,shoe:0x101820,eyes:0x557c82,
-  hairStyle:0,backpack:false,jacket:true
+  hairStyle:0,scale:.86,backpack:false,jacket:true
 });
 player.position.set(-7,0,11);
 camera.position.set(-7,4.43,20); camera.lookAt(-7,1.1,11);
@@ -278,7 +280,7 @@ function makePedestrian(index) {
     accent:[0x7cecff,0xeeb26c,0x83d9bb,0xe88e9c][index%4],
     shoe:[0x111820,0x292c32,0x3b3031,0x151d27][index%4],
     eyes:[0x4d786e,0x587488,0x6a5942,0x4b625b][index%4],
-    hairStyle:index%4,scale:.94+(index%5)*.025,backpack:index%4===0,jacket:index%3===0,
+    hairStyle:index%4,scale:.82+(index%5)*.018,backpack:index%4===0,jacket:index%3===0,
     jacketSide:index%2===0?.19:-.19
   });
   return {object:npc,rig,arms:rig.arms,legs:rig.legs,elbows:rig.elbows,knees:rig.knees,torso:rig.torso,phase:Math.random()*6,speed:1.15+(index%4)*.16,route:null,direction:index%2===0?1:-1,name:npcNames[index]};
@@ -518,7 +520,7 @@ function update(dt, elapsed) {
     npc.knees[0].rotation.x=Math.max(0,-swing)*.62; npc.knees[1].rotation.x=Math.max(0,swing)*.62;
     npc.arms[0].rotation.x=-swing*.7; npc.arms[1].rotation.x=swing*.7;
     npc.elbows[0].rotation.x=.1+Math.max(0,swing)*.13; npc.elbows[1].rotation.x=.1+Math.max(0,-swing)*.13;
-    npc.rig.root.position.y=Math.abs(Math.sin(npc.phase*13))*.018;
+    npc.rig.root.position.y=.16+Math.abs(Math.sin(npc.phase*13))*.018;
     npc.torso.rotation.z=Math.sin(npc.phase*3.4)*.018;
     if(dialogueOpen&&currentNpc===npc){
       n.rotation.y=Math.atan2(player.position.x-n.position.x,player.position.z-n.position.z);
