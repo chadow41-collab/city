@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('game-canvas');
@@ -8,7 +9,7 @@ scene.background = new THREE.Color(0x07101e);
 scene.fog = new THREE.FogExp2(0x07101e, 0.0028);
 const camera = new THREE.PerspectiveCamera(64, innerWidth / innerHeight, 0.1, 900);
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -329,7 +330,11 @@ function makePedestrian(index) {
     hairStyle:index%4,scale:.82+(index%5)*.018,backpack:index%4===0,jacket:index%3===0,
     jacketSide:index%2===0?.19:-.19
   });
-  return {object:npc,rig,arms:rig.arms,legs:rig.legs,elbows:rig.elbows,knees:rig.knees,torso:rig.torso,phase:Math.random()*6,speed:1.15+(index%4)*.16,route:null,direction:index%2===0?1:-1,name:npcNames[index]};
+  return {
+    object:npc,rig,arms:rig.arms,legs:rig.legs,elbows:rig.elbows,knees:rig.knees,torso:rig.torso,
+    phase:Math.random()*6,speed:1.15+(index%4)*.16,route:null,direction:index%2===0?1:-1,
+    name:npcNames[index],gender:index%2===0?'female':'male',visualRoot:null,modelMixer:null,modelHasClip:false
+  };
 }
 for(let i=0;i<npcNames.length;i++) {
   const ped=makePedestrian(i);
@@ -339,6 +344,66 @@ for(let i=0;i<npcNames.length;i++) {
   if(ped.route.axis==='x') ped.object.position.set(along,0,ped.route.fixed);
   else ped.object.position.set(ped.route.fixed,0,along);
   scene.add(ped.object); npcs.push(ped);
+}
+
+// Generated crowd models (to3D GLB): the player model supplies male pedestrians,
+// and a separately generated female model supplies the female pedestrians.
+const NPC_MODEL_URLS = {
+  male: 'https://storage.to3d.app/generated-3d/models/2026-12-04/task_cf8e17a2-b855-451f-923a-df5fcbdaad9e_model.glb',
+  female: 'https://storage.to3d.app/generated-3d/models/2026-12-04/task_a35fb78c-b1ca-455a-91d5-eac8566cf726_model.glb'
+};
+const npcModelTemplates = {};
+function addGeneratedNpcModel(ped, template) {
+  if (ped.visualRoot) return;
+  const model = cloneSkinnedModel(template.scene);
+  const initialBounds = new THREE.Box3().setFromObject(model);
+  const initialSize = initialBounds.getSize(new THREE.Vector3());
+  const targetHeight = ped.gender === 'female' ? 1.68 : 1.74;
+  model.scale.setScalar(targetHeight / Math.max(initialSize.y, 0.001));
+  model.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(model);
+  const center = bounds.getCenter(new THREE.Vector3());
+  model.position.set(-center.x, -bounds.min.y + .025, -center.z);
+  model.traverse(part => {
+    if (!part.isMesh) return;
+    part.castShadow = true;
+    part.receiveShadow = true;
+    // Material instances are unique per pedestrian so subtle colour variation is safe.
+    if (part.material) {
+      const tintMaterials = Array.isArray(part.material) ? part.material : [part.material];
+      const copies = tintMaterials.map(original => {
+        const copy = original.clone();
+        if (copy.color) {
+          const hueShift = ((npcs.indexOf(ped) % 5) - 2) * .012;
+          copy.color.offsetHSL(hueShift, 0, ((npcs.indexOf(ped) % 3) - 1) * .018);
+        }
+        return copy;
+      });
+      part.material = Array.isArray(part.material) ? copies : copies[0];
+    }
+  });
+  const visualRoot = new THREE.Group();
+  visualRoot.add(model);
+  ped.object.add(visualRoot);
+  ped.visualRoot = visualRoot;
+  ped.rig.root.visible = false;
+  if (template.animations && template.animations.length) {
+    ped.modelMixer = new THREE.AnimationMixer(model);
+    const walkClip = template.animations.find(clip => /walk|run|idle|locomotion/i.test(clip.name)) || template.animations[0];
+    ped.modelMixer.clipAction(walkClip).play();
+    ped.modelHasClip = true;
+  }
+}
+for (const [gender, url] of Object.entries(NPC_MODEL_URLS)) {
+  new GLTFLoader().load(url, gltf => {
+    npcModelTemplates[gender] = {scene:gltf.scene,animations:gltf.animations || []};
+    for (const ped of npcs) {
+      if (ped.gender === gender) addGeneratedNpcModel(ped, npcModelTemplates[gender]);
+    }
+    notify(gender === 'female' ? 'PNJ FÉMININS 3D CHARGÉS' : 'PNJ MASCULINS 3D CHARGÉS');
+  }, undefined, error => {
+    console.warn('Chargement du modèle PNJ ' + gender + ' impossible :', error);
+  });
 }
 const traffic = [];
 for (let i = 0; i < 8; i++) {
@@ -556,6 +621,7 @@ function update(dt, elapsed) {
   npcs.forEach(npc=>{
     const n=npc.object, route=npc.route;
     npc.phase += dt * (npc.speed + (dialogueOpen && currentNpc===npc ? 0 : .35));
+    if (npc.modelMixer) npc.modelMixer.update(dt);
     const axis=route.axis, value=axis==='x'?n.position.x:n.position.z;
     const endpoint=npc.direction>0?route.max:route.min;
     const remaining=endpoint-value;
@@ -565,19 +631,33 @@ function update(dt, elapsed) {
     const facing=axis==='x'?(npc.direction>0?Math.PI/2:-Math.PI/2):(npc.direction>0?0:Math.PI);
     n.rotation.y=facing;
     const swing=Math.sin(npc.phase*6.8)*.43;
-    npc.legs[0].rotation.x=swing; npc.legs[1].rotation.x=-swing;
-    npc.knees[0].rotation.x=Math.max(0,-swing)*.62; npc.knees[1].rotation.x=Math.max(0,swing)*.62;
-    npc.arms[0].rotation.x=-swing*.7; npc.arms[1].rotation.x=swing*.7;
-    npc.elbows[0].rotation.x=.1+Math.max(0,swing)*.13; npc.elbows[1].rotation.x=.1+Math.max(0,-swing)*.13;
-    npc.rig.root.position.y=.16+Math.abs(Math.sin(npc.phase*13))*.018;
-    npc.torso.rotation.z=Math.sin(npc.phase*3.4)*.018;
+    if (npc.visualRoot) {
+      // Low-amplitude gait keeps generated static meshes alive when the GLB has no clips.
+      npc.visualRoot.position.y = Math.abs(Math.sin(npc.phase*13))*.025;
+      if (!npc.modelHasClip) {
+        npc.visualRoot.rotation.z = Math.sin(npc.phase*6.8)*.018;
+        npc.visualRoot.rotation.x = Math.cos(npc.phase*6.8)*.012;
+      }
+    } else {
+      npc.legs[0].rotation.x=swing; npc.legs[1].rotation.x=-swing;
+      npc.knees[0].rotation.x=Math.max(0,-swing)*.62; npc.knees[1].rotation.x=Math.max(0,swing)*.62;
+      npc.arms[0].rotation.x=-swing*.7; npc.arms[1].rotation.x=swing*.7;
+      npc.elbows[0].rotation.x=.1+Math.max(0,swing)*.13; npc.elbows[1].rotation.x=.1+Math.max(0,-swing)*.13;
+      npc.rig.root.position.y=.16+Math.abs(Math.sin(npc.phase*13))*.018;
+      npc.torso.rotation.z=Math.sin(npc.phase*3.4)*.018;
+    }
     if(dialogueOpen&&currentNpc===npc){
       n.rotation.y=Math.atan2(player.position.x-n.position.x,player.position.z-n.position.z);
-      npc.legs[0].rotation.x*=.08; npc.legs[1].rotation.x*=.08;
-      npc.knees[0].rotation.x*=.08; npc.knees[1].rotation.x*=.08;
-      npc.arms[0].rotation.x=-.12; npc.arms[1].rotation.x=.12;
-      npc.elbows[0].rotation.x=.08; npc.elbows[1].rotation.x=.08;
-      npc.rig.head.rotation.y=Math.sin(elapsed*1.8)*.035;
+      if (npc.visualRoot) {
+        npc.visualRoot.rotation.z *= .2;
+        npc.visualRoot.rotation.x *= .2;
+      } else {
+        npc.legs[0].rotation.x*=.08; npc.legs[1].rotation.x*=.08;
+        npc.knees[0].rotation.x*=.08; npc.knees[1].rotation.x*=.08;
+        npc.arms[0].rotation.x=-.12; npc.arms[1].rotation.x=.12;
+        npc.elbows[0].rotation.x=.08; npc.elbows[1].rotation.x=.08;
+        npc.rig.head.rotation.y=Math.sin(elapsed*1.8)*.035;
+      }
     }
   });
   traffic.forEach(t=>{t.object.position.x+=t.direction*t.speed*dt;if(t.object.position.x>225)t.object.position.x=-225;if(t.object.position.x< -225)t.object.position.x=225;});
