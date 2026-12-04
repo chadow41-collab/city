@@ -227,6 +227,13 @@ const keys = new Set();
 let started = false, paused = false, driving = false, speed = 0, carYaw = Math.PI;
 let cameraYaw = Math.PI, cameraPitch = .22, cameraDistance = 9, clockTime = 21 * 60 + 48;
 let currentNpc = null, dialogueOpen = false, toastTimer = 0, mission = null, checkpointIndex = 0, cash = 2450, reputation = 12;
+// Vitesse maximale du coupé : 200 km/h = 55,56 m/s.
+const MAX_CAR_SPEED_KMH = 200;
+const MAX_CAR_SPEED_MS = MAX_CAR_SPEED_KMH / 3.6;
+const CAR_ACCELERATION_MS2 = 10;
+const CAR_DRAG_ACCELERATING = 0.999;
+const CAR_DRAG_COASTING = 0.998;
+
 const toastEl = $('toast');
 function notify(text) { toastEl.textContent = text; toastEl.classList.add('show'); window.clearTimeout(toastTimer); toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 2200); }
 function setMission(title, description, progress = 0) { $('mission-title').textContent = title; $('mission-description').textContent = description; $('mission-progress').style.width = progress + '%'; }
@@ -319,7 +326,7 @@ function update(dt, elapsed) {
   if (driving) {
     const throttle = (keys.has('w')||keys.has('arrowup')?1:0) - (keys.has('s')||keys.has('arrowdown')?1:0);
     const steer = (keys.has('a')||keys.has('arrowleft')?1:0) - (keys.has('d')||keys.has('arrowright')?1:0);
-    speed += throttle * 18 * dt; speed *= Math.pow(.982,dt*60); speed=THREE.MathUtils.clamp(speed,-9,34);
+    speed += throttle * CAR_ACCELERATION_MS2 * dt; speed *= Math.pow(throttle === 0 ? CAR_DRAG_COASTING : CAR_DRAG_ACCELERATING, dt * 60); speed = THREE.MathUtils.clamp(speed, -9, MAX_CAR_SPEED_MS);
     if(keys.has(' ')) speed*=Math.pow(.88,dt*60);
     carYaw += steer * dt * (0.65 + Math.min(Math.abs(speed)/18,1.3)) * (speed<0?-1:1);
     car.rotation.y=carYaw; car.position.x += Math.sin(carYaw)*speed*dt; car.position.z += Math.cos(carYaw)*speed*dt;
