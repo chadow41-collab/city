@@ -231,7 +231,7 @@ function makeHumanoid(parent, options = {}) {
     cube(knee,.25,.07,.42,0,-.49,.075,sole);
     cube(knee,.235,.12,.39,0,-.435,.075,shoe);
     ellipsoid(knee,.113,.075,.13,0,-.42,.22,shoe);
-    for(let lace=0;lace<3;lace++) cube(knee,.12,.012,.014,0,-.39+lace*.025,.12,chrome,false);
+    for(let lace=0;lace<3;lace++) cube(knee,.12,.012,.014,0,-.39+lace*.025,.12,clothDark,false);
     legs.push(leg); knees.push(knee);
   }
 
@@ -255,6 +255,52 @@ const playerRig = makeHumanoid(avatar,{
   pants:0x202b3b,accent:0x43cde1,shoe:0x101820,eyes:0x557c82,
   hairStyle:0,scale:.86,backpack:false,jacket:true
 });
+
+// Modèle humain haute fidélité généré pour CITY AFTERHOURS.
+// Le rig procédural reste caché en secours uniquement si le GLB est chargé.
+const PLAYER_MODEL_URL = 'https://storage.to3d.app/generated-3d/models/2026-12-04/task_cf8e17a2-b855-451f-923a-df5fcbdaad9e_model.glb';
+let playerModel = null;
+let playerMixer = null;
+let playerModelBaseY = 0;
+new GLTFLoader().load(PLAYER_MODEL_URL, gltf => {
+  const model = gltf.scene;
+  const initialBounds = new THREE.Box3().setFromObject(model);
+  const initialSize = initialBounds.getSize(new THREE.Vector3());
+  const height = Math.max(initialSize.y, 0.001);
+  model.scale.setScalar(1.78 / height);
+  model.updateMatrixWorld(true);
+
+  const bounds = new THREE.Box3().setFromObject(model);
+  const center = bounds.getCenter(new THREE.Vector3());
+  playerModelBaseY = -bounds.min.y + 0.025;
+  model.position.set(-center.x, playerModelBaseY, -center.z);
+  model.traverse(part => {
+    if (part.isMesh) {
+      part.castShadow = true;
+      part.receiveShadow = true;
+      if (part.material) {
+        part.material.side = THREE.DoubleSide;
+      }
+    }
+  });
+
+  avatar.add(model);
+  playerModel = model;
+  playerRig.root.visible = false;
+
+  // Si le générateur fournit un squelette et des clips, les jouer automatiquement.
+  if (gltf.animations && gltf.animations.length) {
+    playerMixer = new THREE.AnimationMixer(model);
+    const locomotion = gltf.animations.find(clip => /walk|run|idle|locomotion/i.test(clip.name)) || gltf.animations[0];
+    playerMixer.clipAction(locomotion).play();
+  }
+  notify('PERSONNAGE PRINCIPAL 3D CHARGÉ');
+}, undefined, error => {
+  console.warn('Chargement du personnage GLB impossible :', error);
+  playerRig.root.visible = true;
+  notify('PERSONNAGE DE SECOURS ACTIVÉ');
+});
+
 player.position.set(-7,0,11);
 camera.position.set(-7,4.43,20); camera.lookAt(-7,1.1,11);
 
@@ -468,6 +514,7 @@ function updateHUD(dt) {
 const temp = new THREE.Vector3();
 function update(dt, elapsed) {
   if (!started || paused) return;
+  if (playerMixer) playerMixer.update(dt);
   const target = driving ? car : player;
   if (driving) {
     const throttle = (keys.has('w')||keys.has('arrowup')?1:0) - (keys.has('s')||keys.has('arrowdown')?1:0);
@@ -487,6 +534,7 @@ function update(dt, elapsed) {
     if(dir.lengthSq()>0){
       dir.normalize();player.position.addScaledVector(dir,moveSpeed*dt);player.rotation.y=Math.atan2(dir.x,dir.z);
       const gait=elapsed*(running?11.5:8.1), swing=Math.sin(gait)* (running?.72:.48);
+      if (playerModel && !playerMixer) playerModel.rotation.z = Math.sin(gait) * (running ? .035 : .02);
       playerRig.legs[0].rotation.x=swing; playerRig.legs[1].rotation.x=-swing;
       playerRig.knees[0].rotation.x=Math.max(0,-swing)*.72; playerRig.knees[1].rotation.x=Math.max(0,swing)*.72;
       playerRig.arms[0].rotation.x=-swing*.68; playerRig.arms[1].rotation.x=swing*.68;
@@ -494,6 +542,7 @@ function update(dt, elapsed) {
       avatar.position.y=Math.abs(Math.sin(gait*2))*.025;
       playerRig.torso.rotation.z=Math.sin(gait)*.025;
     } else {
+      if (playerModel && !playerMixer) playerModel.rotation.z = Math.sin(elapsed*1.2) * .006;
       playerRig.legs[0].rotation.x*=.8; playerRig.legs[1].rotation.x*=.8;
       playerRig.knees[0].rotation.x*=.8; playerRig.knees[1].rotation.x*=.8;
       playerRig.arms[0].rotation.x*=.8; playerRig.arms[1].rotation.x*=.8;
