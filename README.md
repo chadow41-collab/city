@@ -35,6 +35,7 @@ Le site est statique : aucune compilation ni serveur applicatif n’est requis.
 - Ville 3D procédurale avec routes, bâtiments, fenêtres, places et quais
 - Caméra troisième personne orbitale
 - Déplacement à pied, course et saut
+- Vitesse maximale du coupé : 200 km/h (55,56 m/s), avec accélération et résistance à l'air ajustées
 - Coupé sport orange visible dès le départ, avec carrosserie, vitres, roues, jantes, phares et feux ; modèle GLB chargé avec GLTFLoader et solution de secours procédurale en cas d'échec
 - Circulation et 16 PNJ humanoïdes (tête, cheveux, bras, jambes, chaussures) avec cycle de marche et trajets sur les trottoirs
 - Dialogues, réputation, mission de livraison et course chronométrée
